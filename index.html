@@ -79,4 +79,7 @@ try{
     if(u){st('Đang đồng bộ…');stop=listen()}else st('Chưa đăng nhập: dữ liệu chỉ ở máy này')});
   $('syncBtn').onclick=()=>auth.currentUser?A.signOut(auth):A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(x=>st('Không đăng nhập được: '+x.code));
 }catch(x){st('Chưa đồng bộ được ('+x.message+'). Bạn vẫn ghi được.')}
-</script></body></html>
+</script>
+<script src="khoiphuc.js"></script>
+<script src="trunglap.js"></script>
+</body></html>
