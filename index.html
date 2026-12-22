@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thử dùng chung sổ</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:auto;padding:16px}
+button{font:inherit;padding:10px 14px;margin:4px 4px 4px 0}
+#result{border:3px solid #b7791f;border-radius:10px;padding:12px;font-weight:700}
+#result.ok{border-color:#1e8e5a}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head><body>
+<h1>Thử dùng chung sổ</h1>
+<pre id="info">Đang tải… (nếu đứng mãi ở đây: chưa dán đúng cấu hình hoặc không có mạng)</pre>
+<button id="in">Đăng nhập Google</button><button id="out">Đăng xuất</button><button id="send" disabled>Gửi bản ghi thử</button>
+<p id="result">CHƯA ĐẠT</p>
+<pre id="err"></pre>
+<ul id="list"></ul>
+<script type="module">
+// 1) THAY khối dưới bằng firebaseConfig của dự án bạn
+const firebaseConfig = {
+  apiKey: "firebaseConfig",
+  authDomain: "firebaseConfig",
+  projectId: "firebaseConfig",
+  appId: "firebaseConfig"
+};
+// 2) Không cần sửa phần dưới
+const V='https://www.gstatic.com/firebasejs/13.2.0/firebase-';
+const {initializeApp}=await import(V+'app.js');
+const A=await import(V+'auth.js');
+const F=await import(V+'firestore.js');
+const app=initializeApp(firebaseConfig), auth=A.getAuth(app), db=F.getFirestore(app);
+const col=F.collection(db,'families','giadinh','tests');
+const $=id=>document.getElementById(id);
+const fail=e=>$('err').textContent='LỖI: '+(e.code||'')+'\n'+e.message;
+let stop=null;
+function info(u){$('info').textContent='Dự án: '+firebaseConfig.projectId+'\nĐịa chỉ web: '+location.hostname+'\nTài khoản: '+(u?u.email:'chưa đăng nhập')}
+A.onAuthStateChanged(auth,u=>{
+  info(u);$('send').disabled=!u;$('list').textContent='';$('err').textContent='';
+  $('result').textContent='CHƯA ĐẠT';$('result').className='';
+  if(stop){stop();stop=null}
+  if(!u)return;
+  stop=F.onSnapshot(col,{includeMetadataChanges:true},snap=>{
+    const onServer=new Set();$('list').textContent='';
+    snap.docs.map(d=>({...d.data(),wait:d.metadata.hasPendingWrites,cache:snap.metadata.fromCache}))
+      .sort((a,b)=>b.at-a.at).forEach(r=>{
+        const ok=!r.wait&&!r.cache;if(ok)onServer.add(r.by);
+        const li=document.createElement('li');
+        li.textContent=r.by+' lúc '+new Date(r.at).toLocaleString('vi-VN')+(ok?' (đã trên máy chủ)':' (đang chờ)');
+        $('list').append(li)});
+    const pass=onServer.size>=2;
+    $('result').textContent=pass?'ĐẠT: máy chủ có bản ghi của '+onServer.size+' tài khoản và bạn đọc được':'CHƯA ĐẠT: cần bản ghi của 2 tài khoản khác nhau';
+    $('result').className=pass?'ok':'';
+  },fail);
+});
+$('in').onclick=()=>{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});A.signInWithPopup(auth,p).catch(fail)};
+$('out').onclick=()=>A.signOut(auth);
+$('send').onclick=()=>F.addDoc(col,{by:auth.currentUser.email,at:Date.now()}).catch(fail);
+</script></body></html>
